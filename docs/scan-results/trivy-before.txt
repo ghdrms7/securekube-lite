@@ -1,0 +1,294 @@
+
+Report Summary
+
+┌─────────────────────────────────────────────────────────────────────┬───────────┬───────────────────┐
+│                               Target                                │   Type    │ Misconfigurations │
+├─────────────────────────────────────────────────────────────────────┼───────────┼───────────────────┤
+│ .                                                                   │ terraform │         0         │
+├─────────────────────────────────────────────────────────────────────┼───────────┼───────────────────┤
+│ terraform-aws-modules/eks/aws/.terraform/modules/eks/main.tf        │ terraform │         8         │
+├─────────────────────────────────────────────────────────────────────┼───────────┼───────────────────┤
+│ terraform-aws-modules/eks/aws/.terraform/modules/eks/node_groups.tf │ terraform │         1         │
+├─────────────────────────────────────────────────────────────────────┼───────────┼───────────────────┤
+│ terraform-aws-modules/vpc/aws/.terraform/modules/vpc/main.tf        │ terraform │         3         │
+└─────────────────────────────────────────────────────────────────────┴───────────┴───────────────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+
+terraform-aws-modules/eks/aws/.terraform/modules/eks/main.tf (terraform)
+========================================================================
+Tests: 8 (SUCCESSES: 0, FAILURES: 8)
+Failures: 8 (UNKNOWN: 0, LOW: 0, MEDIUM: 5, HIGH: 1, CRITICAL: 2)
+
+AWS-0038 (MEDIUM): Control plane API logging is not enabled.
+════════════════════════════════════════
+By default cluster control plane logging is not turned on. Logging is available for audit, api, authenticator, controllerManager and scheduler. All logging should be turned on for cluster control plane.
+
+
+See https://avd.aquasec.com/misconfig/aws-0038
+────────────────────────────────────────
+ terraform-aws-modules/eks/aws/.terraform/modules/eks/main.tf:36-274
+   via main.tf:30-67 (module.eks)
+────────────────────────────────────────
+  36 ┌ resource "aws_eks_cluster" "this" {
+  37 │   count = local.create ? 1 : 0
+  38 │ 
+  39 │   region = var.region
+  40 │ 
+  41 │   name                          = var.name
+  42 │   role_arn                      = local.role_arn
+  43 │   version                       = var.kubernetes_version
+  44 └   enabled_cluster_log_types     = var.enabled_log_types
+  ..   
+────────────────────────────────────────
+
+
+AWS-0038 (MEDIUM): Control plane audit logging is not enabled.
+════════════════════════════════════════
+By default cluster control plane logging is not turned on. Logging is available for audit, api, authenticator, controllerManager and scheduler. All logging should be turned on for cluster control plane.
+
+
+See https://avd.aquasec.com/misconfig/aws-0038
+────────────────────────────────────────
+ terraform-aws-modules/eks/aws/.terraform/modules/eks/main.tf:36-274
+   via main.tf:30-67 (module.eks)
+────────────────────────────────────────
+  36 ┌ resource "aws_eks_cluster" "this" {
+  37 │   count = local.create ? 1 : 0
+  38 │ 
+  39 │   region = var.region
+  40 │ 
+  41 │   name                          = var.name
+  42 │   role_arn                      = local.role_arn
+  43 │   version                       = var.kubernetes_version
+  44 └   enabled_cluster_log_types     = var.enabled_log_types
+  ..   
+────────────────────────────────────────
+
+
+AWS-0038 (MEDIUM): Control plane authenticator logging is not enabled.
+════════════════════════════════════════
+By default cluster control plane logging is not turned on. Logging is available for audit, api, authenticator, controllerManager and scheduler. All logging should be turned on for cluster control plane.
+
+
+See https://avd.aquasec.com/misconfig/aws-0038
+────────────────────────────────────────
+ terraform-aws-modules/eks/aws/.terraform/modules/eks/main.tf:36-274
+   via main.tf:30-67 (module.eks)
+────────────────────────────────────────
+  36 ┌ resource "aws_eks_cluster" "this" {
+  37 │   count = local.create ? 1 : 0
+  38 │ 
+  39 │   region = var.region
+  40 │ 
+  41 │   name                          = var.name
+  42 │   role_arn                      = local.role_arn
+  43 │   version                       = var.kubernetes_version
+  44 └   enabled_cluster_log_types     = var.enabled_log_types
+  ..   
+────────────────────────────────────────
+
+
+AWS-0038 (MEDIUM): Control plane controller manager logging is not enabled.
+════════════════════════════════════════
+By default cluster control plane logging is not turned on. Logging is available for audit, api, authenticator, controllerManager and scheduler. All logging should be turned on for cluster control plane.
+
+
+See https://avd.aquasec.com/misconfig/aws-0038
+────────────────────────────────────────
+ terraform-aws-modules/eks/aws/.terraform/modules/eks/main.tf:36-274
+   via main.tf:30-67 (module.eks)
+────────────────────────────────────────
+  36 ┌ resource "aws_eks_cluster" "this" {
+  37 │   count = local.create ? 1 : 0
+  38 │ 
+  39 │   region = var.region
+  40 │ 
+  41 │   name                          = var.name
+  42 │   role_arn                      = local.role_arn
+  43 │   version                       = var.kubernetes_version
+  44 └   enabled_cluster_log_types     = var.enabled_log_types
+  ..   
+────────────────────────────────────────
+
+
+AWS-0038 (MEDIUM): Control plane scheduler logging is not enabled.
+════════════════════════════════════════
+By default cluster control plane logging is not turned on. Logging is available for audit, api, authenticator, controllerManager and scheduler. All logging should be turned on for cluster control plane.
+
+
+See https://avd.aquasec.com/misconfig/aws-0038
+────────────────────────────────────────
+ terraform-aws-modules/eks/aws/.terraform/modules/eks/main.tf:36-274
+   via main.tf:30-67 (module.eks)
+────────────────────────────────────────
+  36 ┌ resource "aws_eks_cluster" "this" {
+  37 │   count = local.create ? 1 : 0
+  38 │ 
+  39 │   region = var.region
+  40 │ 
+  41 │   name                          = var.name
+  42 │   role_arn                      = local.role_arn
+  43 │   version                       = var.kubernetes_version
+  44 └   enabled_cluster_log_types     = var.enabled_log_types
+  ..   
+────────────────────────────────────────
+
+
+AWS-0039 (HIGH): Cluster does not have secret encryption enabled.
+════════════════════════════════════════
+EKS cluster resources should have the encryption_config block set with protection of the secrets resource.
+
+
+See https://avd.aquasec.com/misconfig/aws-0039
+────────────────────────────────────────
+ terraform-aws-modules/eks/aws/.terraform/modules/eks/main.tf:36-274
+   via main.tf:30-67 (module.eks)
+────────────────────────────────────────
+  36 ┌ resource "aws_eks_cluster" "this" {
+  37 │   count = local.create ? 1 : 0
+  38 │ 
+  39 │   region = var.region
+  40 │ 
+  41 │   name                          = var.name
+  42 │   role_arn                      = local.role_arn
+  43 │   version                       = var.kubernetes_version
+  44 └   enabled_cluster_log_types     = var.enabled_log_types
+  ..   
+────────────────────────────────────────
+
+
+AWS-0040 (CRITICAL): Public cluster access is enabled.
+════════════════════════════════════════
+EKS clusters are available publicly by default, this should be explicitly disabled in the vpc_config of the EKS cluster resource.
+
+
+See https://avd.aquasec.com/misconfig/aws-0040
+────────────────────────────────────────
+ terraform-aws-modules/eks/aws/.terraform/modules/eks/main.tf:83
+   via terraform-aws-modules/eks/aws/.terraform/modules/eks/main.tf:78-85 (vpc_config)
+    via terraform-aws-modules/eks/aws/.terraform/modules/eks/main.tf:36-274 (aws_eks_cluster.this[0])
+     via main.tf:30-67 (module.eks)
+────────────────────────────────────────
+  36   resource "aws_eks_cluster" "this" {
+  ..   
+  83 [     endpoint_public_access    = var.endpoint_public_access
+ ...   
+ 274   }
+────────────────────────────────────────
+
+
+AWS-0041 (CRITICAL): Cluster allows access from a public CIDR: 0.0.0.0/0
+════════════════════════════════════════
+EKS Clusters have public access cidrs set to 0.0.0.0/0 by default which is wide open to the internet. This should be explicitly set to a more specific private CIDR range
+
+
+See https://avd.aquasec.com/misconfig/aws-0041
+────────────────────────────────────────
+ terraform-aws-modules/eks/aws/.terraform/modules/eks/main.tf:84
+   via terraform-aws-modules/eks/aws/.terraform/modules/eks/main.tf:78-85 (vpc_config)
+    via terraform-aws-modules/eks/aws/.terraform/modules/eks/main.tf:36-274 (aws_eks_cluster.this[0])
+     via main.tf:30-67 (module.eks)
+────────────────────────────────────────
+  36   resource "aws_eks_cluster" "this" {
+  ..   
+  84 [     public_access_cidrs       = var.endpoint_public_access_cidrs
+ ...   
+ 274   }
+────────────────────────────────────────
+
+
+
+terraform-aws-modules/eks/aws/.terraform/modules/eks/node_groups.tf (terraform)
+===============================================================================
+Tests: 1 (SUCCESSES: 0, FAILURES: 1)
+Failures: 1 (UNKNOWN: 0, LOW: 0, MEDIUM: 0, HIGH: 0, CRITICAL: 1)
+
+AWS-0104 (CRITICAL): Security group rule allows unrestricted egress to any IP address.
+════════════════════════════════════════
+Opening up ports to connect out to the public internet is generally to be avoided. You should restrict access to IP addresses or ranges that are explicitly required where possible.
+
+
+See https://avd.aquasec.com/misconfig/aws-0104
+────────────────────────────────────────
+ terraform-aws-modules/eks/aws/.terraform/modules/eks/node_groups.tf:218
+   via terraform-aws-modules/eks/aws/.terraform/modules/eks/node_groups.tf:203-223 (aws_security_group_rule.node["egress_all"])
+    via main.tf:30-67 (module.eks)
+────────────────────────────────────────
+ 203   resource "aws_security_group_rule" "node" {
+ ...   
+ 218 [   cidr_blocks              = try(each.value.cidr_blocks, null)
+ ...   
+ 223   }
+────────────────────────────────────────
+
+
+
+terraform-aws-modules/vpc/aws/.terraform/modules/vpc/main.tf (terraform)
+========================================================================
+Tests: 3 (SUCCESSES: 0, FAILURES: 3)
+Failures: 3 (UNKNOWN: 0, LOW: 0, MEDIUM: 1, HIGH: 2, CRITICAL: 0)
+
+AWS-0164 (HIGH): Subnet associates public IP address.
+════════════════════════════════════════
+You should limit the provision of public IP addresses for resources. Resources should not be exposed on the public internet, but should have access limited to consumers required for the function of your application.
+
+
+See https://avd.aquasec.com/misconfig/aws-0164
+────────────────────────────────────────
+ terraform-aws-modules/vpc/aws/.terraform/modules/vpc/main.tf:159
+   via terraform-aws-modules/vpc/aws/.terraform/modules/vpc/main.tf:145-174 (aws_subnet.public[0])
+    via main.tf:9-28 (module.vpc)
+────────────────────────────────────────
+ 145   resource "aws_subnet" "public" {
+ ...   
+ 159 [   map_public_ip_on_launch                        = var.map_public_ip_on_launch
+ ...   
+ 174   }
+────────────────────────────────────────
+
+
+AWS-0164 (HIGH): Subnet associates public IP address.
+════════════════════════════════════════
+You should limit the provision of public IP addresses for resources. Resources should not be exposed on the public internet, but should have access limited to consumers required for the function of your application.
+
+
+See https://avd.aquasec.com/misconfig/aws-0164
+────────────────────────────────────────
+ terraform-aws-modules/vpc/aws/.terraform/modules/vpc/main.tf:159
+   via terraform-aws-modules/vpc/aws/.terraform/modules/vpc/main.tf:145-174 (aws_subnet.public[1])
+    via main.tf:9-28 (module.vpc)
+────────────────────────────────────────
+ 145   resource "aws_subnet" "public" {
+ ...   
+ 159 [   map_public_ip_on_launch                        = var.map_public_ip_on_launch
+ ...   
+ 174   }
+────────────────────────────────────────
+
+
+AWS-0178 (MEDIUM): VPC does not have VPC Flow Logs enabled.
+════════════════════════════════════════
+VPC Flow Logs provide visibility into network traffic that traverses the VPC and can be used to detect anomalous traffic or insight during security workflows.
+
+
+See https://avd.aquasec.com/misconfig/aws-0178
+────────────────────────────────────────
+ terraform-aws-modules/vpc/aws/.terraform/modules/vpc/main.tf:28-53
+   via main.tf:9-28 (module.vpc)
+────────────────────────────────────────
+  28 ┌ resource "aws_vpc" "this" {
+  29 │   count = local.create_vpc ? 1 : 0
+  30 │ 
+  31 │   region = var.region
+  32 │ 
+  33 │   cidr_block          = var.use_ipam_pool ? null : var.cidr
+  34 │   ipv4_ipam_pool_id   = var.ipv4_ipam_pool_id
+  35 │   ipv4_netmask_length = var.ipv4_netmask_length
+  36 └ 
+  ..   
+────────────────────────────────────────
+
+

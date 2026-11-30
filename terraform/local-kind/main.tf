@@ -35,3 +35,50 @@ resource "kubernetes_namespace_v1" "app" {
     }
   }
 }
+
+provider "helm" {
+  kubernetes = {
+    host                   = kind_cluster.this.endpoint
+    client_certificate     = kind_cluster.this.client_certificate
+    client_key             = kind_cluster.this.client_key
+    cluster_ca_certificate = kind_cluster.this.cluster_ca_certificate
+  }
+}
+
+# R-04: Kyverno 설치. 로컬 실습이라 컨트롤러는 배포 시 검사에 필요한 admission 하나만 1개 실행한다.
+resource "helm_release" "kyverno" {
+  name             = "kyverno"
+  repository       = "https://kyverno.github.io/kyverno/"
+  chart            = "kyverno"
+  version          = var.kyverno_chart_version
+  namespace        = "kyverno"
+  create_namespace = true
+  wait             = true
+  timeout          = 600
+
+  values = [yamlencode({
+    admissionController  = { replicas = 1 }
+    backgroundController = { enabled = false } # 기존 리소스 변경·생성 기능 (미사용)
+    cleanupController    = { enabled = false } # 정리 정책 (미사용)
+    reportsController    = { enabled = false } # 기존 리소스 점검 보고서 (미사용)
+  })]
+}
+
+# R-05: 정책은 로컬 차트로 설치한다. Kyverno 의 CRD 가 먼저 있어야 한다.
+resource "helm_release" "policies" {
+  name      = "kyverno-policies"
+  chart     = "${path.module}/../../policies/kyverno"
+  namespace = helm_release.kyverno.namespace
+  wait      = true
+}
+
+# R-04: 앱 설치. 정책이 먼저 적용된 상태에서 배포되도록 순서를 건다.
+resource "helm_release" "secure_app" {
+  name      = "secure-app"
+  chart     = "${path.module}/../../helm/secure-app"
+  namespace = kubernetes_namespace_v1.app.metadata[0].name
+  wait      = true
+  timeout   = 300
+
+  depends_on = [helm_release.policies]
+}

@@ -1,0 +1,5 @@
+apiVersion: v2
+name: kyverno-policies
+description: SecureKube Lite 배포 차단 정책 4개
+type: application
+version: 0.1.0

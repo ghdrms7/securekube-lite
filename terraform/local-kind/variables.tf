@@ -15,3 +15,9 @@ variable "app_namespace" {
   type        = string
   default     = "secure-app"
 }
+
+variable "kyverno_chart_version" {
+  description = "Kyverno Helm 차트 버전 (3.10.0 = Kyverno v1.20.0)"
+  type        = string
+  default     = "3.10.0"
+}

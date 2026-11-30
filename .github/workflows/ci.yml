@@ -88,5 +88,5 @@ jobs:
       - name: Trivy
         run: |
           for target in terraform/aws-eks terraform/local-kind helm/secure-app; do
-            trivy config --exit-code 1 --skip-dirs "**/examples" --ignorefile .trivyignore.yaml "$target"
+            trivy config --skip-check-update --exit-code 1 --skip-dirs "**/examples" --ignorefile .trivyignore.yaml "$target"
           done

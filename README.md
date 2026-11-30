@@ -55,6 +55,7 @@ docs/                   스캔 전후 비교표, 스캔 원본, 스크린샷
 | 앱 이미지 | `nginxinc/nginx-unprivileged:1.31.7-alpine` (digest 고정) |
 | 모듈: vpc / eks | 6.9.0 / 21.30.2 |
 | tflint / Trivy / Checkov | 0.66.0 / 0.76.2 / 3.4.11 |
+| kubectl | 1.36.1 |
 
 ## 실행 방법
 
@@ -67,7 +68,7 @@ docs/                   스캔 전후 비교표, 스캔 원본, 스크린샷
 winget install -e --id Hashicorp.Terraform --version 1.17.2
 winget install -e --id Kubernetes.kind --version 0.33.0
 winget install -e --id Helm.Helm --version 4.3.2
-winget install -e --id Kubernetes.kubectl
+winget install -e --id Kubernetes.kubectl --version 1.36.1
 ```
 
 > 예전 Docker Toolbox 를 쓴 PC 는 `DOCKER_HOST` 등 `DOCKER_*` 환경변수가 남아 Docker 연결이 실패할 수 있습니다. 해당 변수를 해제하세요.
@@ -160,6 +161,7 @@ push·PR 마다 [ci.yml](.github/workflows/ci.yml) 이 실행합니다.
 
 ## 한계
 
+- `.claude/` 의 차단 훅은 실수 방지용이며 우회할 수 있습니다. 예: `terraform test`(기본 동작이 apply), `refresh`, 경로를 와일드카드·변수로 쓴 명령, `env aws ...`. `python` 이 없으면 차단되지 않습니다. 실제 방어선은 PC 와 리포에 AWS 자격증명을 두지 않는 것입니다.
 - 로컬 실습 환경입니다. 운영 환경의 가용성(HA), 원격 state, 접근 통제는 다루지 않습니다.
 - EKS 코드는 실제로 생성해 본 적이 없습니다. API 서버를 비공개로 두었으므로 실제 사용하려면 VPC 내부 접속 경로가 더 필요합니다.
 - 로컬 state 파일에는 클러스터 관리자 인증서가 평문으로 들어 있어 Git 에서 제외했습니다.

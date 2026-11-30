@@ -57,6 +57,10 @@ resource "helm_release" "kyverno" {
   timeout          = 600
 
   values = [yamlencode({
+    # 차트 기본값은 kube-public, kube-node-lease 도 검사에서 빼므로 그 필터를 해제한다.
+    config = {
+      resourceFiltersExclude = ["[*/*,kube-public,*]", "[*/*,kube-node-lease,*]"]
+    }
     admissionController  = { replicas = 1 }
     backgroundController = { enabled = false } # 기존 리소스 변경·생성 기능 (미사용)
     cleanupController    = { enabled = false } # 정리 정책 (미사용)

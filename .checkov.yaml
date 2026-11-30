@@ -5,7 +5,7 @@ skip-check:
   # 오탐: encryption_config 가 모듈의 dynamic 블록이라 Checkov 가 해석하지 못한다.
   #       암호화를 끄는 실수는 Trivy AWS-0039 가 잡는다.
   - CKV_AWS_58
-  # 오탐: 보안 그룹은 launch template 으로 노드에 부착된다. (self-managed 그룹은 생성 안 됨)
+  # 오탐: node 보안 그룹은 launch template 으로 부착되고, 나머지 2건은 count/for_each 가 비어 생성되지 않는다.
   - CKV2_AWS_5
   # 오탐: vpc 모듈이 aws_default_security_group 을 ingress/egress 빈 값으로 관리한다.
   - CKV2_AWS_12

@@ -1,0 +1,167 @@
+# SecureKube Lite
+
+Terraform 으로 로컬 Kubernetes(kind) 클러스터를 만들고, Helm 으로 **보안 기본값이 들어간 앱**과 **배포 차단 정책(Kyverno)** 을 설치하는 개인 실습 프로젝트입니다.
+AWS EKS 코드는 **작성하고 정적 분석만** 했습니다. 클라우드 리소스는 만들지 않아 비용이 0원입니다.
+
+## 구성
+
+```mermaid
+flowchart LR
+  subgraph PC["내 PC (Docker)"]
+    TF["terraform apply<br/>(local-kind)"] --> K["kind 클러스터"]
+    TF --> HR["helm_release"]
+    HR --> KY["Kyverno + 정책 4개"]
+    HR --> APP["secure-app<br/>(namespace: PSA restricted)"]
+    REQ["파드 배포 요청"] --> PSA["Pod Security Admission"] --> KY
+    KY -->|준수| APP
+    KY -->|위반| DENY["거부 메시지"]
+  end
+  subgraph CODE["코드 + 정적 분석만 (생성 안 함)"]
+    EKS["terraform/aws-eks<br/>VPC + EKS"] --> SCAN["Checkov · Trivy"]
+  end
+```
+
+위 그림의 정책 검사 순서는 개념도입니다. `secure-app` 네임스페이스에는 두 통제가 모두 걸립니다.
+
+| 통제 | 적용 범위 | 막는 것 |
+|---|---|---|
+| 차트 보안 기본값 | secure-app | non-root, 읽기 전용 루트 FS, 권한 상승 금지, capability 전부 제거, seccomp, 리소스 제한, SA 토큰 미마운트 |
+| Pod Security Admission `restricted` | `secure-app` 네임스페이스 | root 실행, 권한 상승, capability 미제거 등 (쿠버네티스 내장) |
+| Kyverno 정책 | 시스템 네임스페이스(`kube-system`, `kyverno`, `local-path-storage`) 제외 전체 | 특권 컨테이너, latest/태그 생략, CPU·메모리 requests/limits 누락, hostPath |
+
+차트의 values 는 사용자가 바꿀 수 있으므로 **차트는 기본값일 뿐이고, 강제는 admission 단계의 PSA 와 Kyverno 가 합니다.**
+단, Kyverno 정책 4개가 차트의 모든 설정을 강제하지는 않습니다. `runAsNonRoot` 같은 항목은 PSA 라벨이 있는 네임스페이스에서만 강제됩니다.
+
+## 저장소 구조
+
+```text
+terraform/local-kind/   실제 실행: kind 클러스터 + 네임스페이스 + helm_release
+terraform/aws-eks/      작성·스캔 전용: VPC + EKS (apply 하지 않음)
+helm/secure-app/        직접 만든 차트
+policies/kyverno/       정책 4개(로컬 차트) + examples/ 위반·정상 매니페스트
+docs/                   스캔 전후 비교표, 스캔 원본, 스크린샷
+.github/workflows/      CI
+.claude/                AI 도구 작업 시 aws 명령·EKS apply 차단 설정
+```
+
+## 고정한 버전
+
+| 대상 | 버전 |
+|---|---|
+| Terraform / kind / Helm | 1.17.2 / 0.33.0 / 4.3.2 |
+| 노드 이미지 | `kindest/node:v1.35.8` (digest 고정) |
+| provider: kind / helm / kubernetes / aws | 0.13.0 / 3.3.0 / 3.6.0 / 6.74.0 (`.terraform.lock.hcl`) |
+| Kyverno 차트 | 3.10.0 (Kyverno v1.20.0) |
+| 앱 이미지 | `nginxinc/nginx-unprivileged:1.31.7-alpine` (digest 고정) |
+| 모듈: vpc / eks | 6.9.0 / 21.30.2 |
+| tflint / Trivy / Checkov | 0.66.0 / 0.76.2 / 3.4.11 |
+
+## 실행 방법
+
+### 준비
+
+- Docker Desktop (또는 Rancher Desktop), 메모리 8GB 이상 권장. Docker Desktop 은 대기업 업무용이면 유료 라이선스 대상입니다.
+- Windows 설치 예시 (설치 후 터미널을 새로 엽니다):
+
+```powershell
+winget install -e --id Hashicorp.Terraform --version 1.17.2
+winget install -e --id Kubernetes.kind --version 0.33.0
+winget install -e --id Helm.Helm --version 4.3.2
+winget install -e --id Kubernetes.kubectl
+```
+
+> 예전 Docker Toolbox 를 쓴 PC 는 `DOCKER_HOST` 등 `DOCKER_*` 환경변수가 남아 Docker 연결이 실패할 수 있습니다. 해당 변수를 해제하세요.
+
+### 올리기 (명령 한 번)
+
+```bash
+cd terraform/local-kind
+terraform init
+terraform apply        # 클러스터 → Kyverno → 정책 → secure-app
+cd ../..
+```
+
+측정값: 노드 이미지가 이미 있는 PC 에서 apply 약 6분. 처음에는 이미지 다운로드만큼 더 걸립니다.
+
+### 확인
+
+모든 kubectl 명령에 `--context kind-securekube` 를 붙입니다. 다른 클러스터가 kubeconfig 에 있어도 실수로 건드리지 않기 위해서입니다.
+
+```bash
+kubectl --context kind-securekube get nodes
+kubectl --context kind-securekube get pods -n secure-app
+kubectl --context kind-securekube exec -n secure-app deploy/secure-app -- id    # uid=10101
+kubectl --context kind-securekube get validatingpolicies                        # READY true
+```
+
+### 정책 차단 확인
+
+`--dry-run=server` 는 admission 검사를 모두 거치지만 리소스를 만들지 않습니다.
+
+```bash
+kubectl --context kind-securekube apply --dry-run=server -f policies/kyverno/examples/
+```
+
+기대 결과: `good-pod` 1개는 허용, `bad-*` 4개는 각각 다른 정책 메시지로 거부됩니다.
+(`bad-*` 가 거부되므로 이 명령의 종료 코드는 0 이 아닙니다. 정상입니다.)
+
+위반 예제는 PSA 라벨이 없는 `default` 네임스페이스를 씁니다. `secure-app` 에서는 PSA 가 먼저 거부해 Kyverno 동작을 확인하기 어렵습니다.
+
+### 지우기
+
+```bash
+cd terraform/local-kind
+terraform destroy
+kind get clusters      # securekube 가 없어야 정상
+```
+
+kind 는 클러스터를 만들 때 kubectl 현재 컨텍스트를 바꾸고, 지우면 비워 둡니다. 원래 쓰던 컨텍스트는 `kubectl config use-context <이름>` 으로 되돌립니다.
+
+### 차트나 정책을 고친 뒤
+
+Terraform 의 helm provider 는 **로컬 차트의 파일 내용 변경을 감지하지 못했습니다.** `values.yaml` 만 고치면 `No changes` 가 나옵니다. 해당 `Chart.yaml` 의 `version` 을 올린 뒤 apply 하세요.
+
+## EKS 코드 스캔
+
+`init`, `validate`, 정적 분석만 합니다. AWS 자격증명이 필요 없습니다.
+
+| 도구 | 수정 전 | 수정 후 | 사유 기록 예외 적용 후 |
+|---|---:|---:|---:|
+| Trivy | 12 | 1 | 0 |
+| Checkov | 10 | 8 | 0 |
+
+수정 전 코드는 **실습용으로 일부러 취약하게 만든 기준선**입니다. 항목별 설명, 남긴 항목의 사유, 재현 명령: [docs/scan-before-after.md](docs/scan-before-after.md)
+
+## CI
+
+push·PR 마다 [ci.yml](.github/workflows/ci.yml) 이 실행합니다.
+`terraform fmt` · `validate` · `tflint` · `helm lint` · `helm template` · Checkov(Terraform, 렌더링한 매니페스트) · Trivy.
+권한은 `contents: read` 만 주고, 액션은 커밋 SHA 로 고정했습니다. 클러스터를 띄우는 테스트와 정책 차단 시험은 CI 에 없고 로컬에서 확인합니다.
+
+## 스크린샷
+
+`docs/screenshots/` 에 아래 4장을 넣습니다.
+
+| 파일 | 장면 |
+|---|---|
+| `01-nodes-ready.png` | `kubectl get nodes` Ready |
+| `02-pod-running.png` | `secure-app` 파드 Running |
+| `03-policy-denied.png` | 위반 매니페스트 거부 메시지 |
+| `04-ci-green.png` | Actions 탭 초록색 체크 |
+
+## 배운 점
+
+- 차트의 보안 설정은 values 로 끌 수 있다. 강제하려면 admission 단계(PSA, Kyverno)가 필요하다.
+- `readOnlyRootFilesystem` 을 켜면 앱이 쓰는 경로를 알아야 한다. nginx 는 `/tmp` 만 `emptyDir` 로 열었다.
+- Kyverno 1.20 에서 `ClusterPolicy` 는 deprecated 라서 CEL 기반 `ValidatingPolicy` 로 작성했다.
+- latest 금지 정책은 `:latest` 문자열만 보면 부족하다. 태그 생략, 포트가 있는 레지스트리 주소, `latest@digest` 도 따져야 한다.
+- CRD 를 쓰는 리소스는 클러스터가 없으면 `kubernetes_manifest` 로 plan 할 수 없다. 정책을 로컬 차트로 묶어 `helm_release` 로 설치했다.
+- 스캐너 하나만 믿으면 안 된다. 이 코드에서 Checkov 는 Secrets 암호화 꺼짐을 놓치고, Flow Logs 가 없는데 통과시켰다.
+
+## 한계
+
+- 로컬 실습 환경입니다. 운영 환경의 가용성(HA), 원격 state, 접근 통제는 다루지 않습니다.
+- EKS 코드는 실제로 생성해 본 적이 없습니다. API 서버를 비공개로 두었으므로 실제 사용하려면 VPC 내부 접속 경로가 더 필요합니다.
+- 로컬 state 파일에는 클러스터 관리자 인증서가 평문으로 들어 있어 Git 에서 제외했습니다.
+- Kyverno 는 admission controller 1개만 실행합니다. 기존 리소스를 점검하는 보고서 기능은 껐습니다.
+- 확장 후보: NetworkPolicy, 환경별 values, helm-unittest, Argo CD.

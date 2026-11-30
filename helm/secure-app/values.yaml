@@ -1,7 +1,7 @@
 replicaCount: 1
 
 image:
-  # root 가 아닌 사용자(UID 101)로 8080 포트를 여는 nginx 공식 이미지
+  # root 없이 8080 포트를 여는 nginx 공식 unprivileged 이미지 (임의 UID 지원)
   repository: nginxinc/nginx-unprivileged
   # latest 금지. digest 까지 적어 같은 태그가 바뀌어도 같은 이미지를 받는다
   tag: "1.31.7-alpine"
@@ -17,8 +17,8 @@ containerPort: 8080
 # 파드 수준 보안 설정
 podSecurityContext:
   runAsNonRoot: true # root(UID 0)로는 기동 거부
-  runAsUser: 101
-  runAsGroup: 101
+  runAsUser: 10101 # 호스트 계정과 겹치지 않도록 10000 보다 큰 UID
+  runAsGroup: 10101
   seccompProfile:
     type: RuntimeDefault # 위험한 시스템 콜을 런타임 기본 프로필로 제한
 

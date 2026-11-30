@@ -1,0 +1,40 @@
+replicaCount: 1
+
+image:
+  # root 가 아닌 사용자(UID 101)로 8080 포트를 여는 nginx 공식 이미지
+  repository: nginxinc/nginx-unprivileged
+  # latest 금지. digest 까지 적어 같은 태그가 바뀌어도 같은 이미지를 받는다
+  tag: "1.31.7-alpine"
+  digest: "sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e"
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 80
+
+containerPort: 8080
+
+# 파드 수준 보안 설정
+podSecurityContext:
+  runAsNonRoot: true # root(UID 0)로는 기동 거부
+  runAsUser: 101
+  runAsGroup: 101
+  seccompProfile:
+    type: RuntimeDefault # 위험한 시스템 콜을 런타임 기본 프로필로 제한
+
+# 컨테이너 수준 보안 설정
+securityContext:
+  privileged: false
+  allowPrivilegeEscalation: false # setuid 등으로 권한을 올리지 못하게 한다
+  readOnlyRootFilesystem: true # 침입해도 컨테이너 파일을 바꾸기 어렵게 한다
+  capabilities:
+    drop: ["ALL"] # 리눅스 capability 를 모두 제거
+
+# requests 는 스케줄링 기준, limits 는 상한 (자원 고갈 방지)
+resources:
+  requests:
+    cpu: 50m
+    memory: 32Mi
+  limits:
+    cpu: 200m
+    memory: 64Mi

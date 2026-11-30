@@ -1,0 +1,17 @@
+# Terraform state 에는 클러스터 인증서/키가 평문으로 들어간다. 절대 커밋 금지
+*.tfstate
+*.tfstate.*
+.terraform/
+*.tfplan
+*.tfvars
+crash.log
+# .terraform.lock.hcl 은 provider 버전 고정을 위해 커밋한다
+
+# kind 가 만드는 kubeconfig (클러스터 관리자 인증 정보)
+*-config
+kubeconfig*
+
+.env
+.claude/settings.local.json
+.omc/
+__pycache__/

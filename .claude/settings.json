@@ -1,0 +1,24 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(aws:*)",
+      "PowerShell(aws:*)",
+      "Bash(terraform -chdir=terraform/aws-eks plan:*)",
+      "Bash(terraform -chdir=terraform/aws-eks apply:*)",
+      "Bash(terraform -chdir=terraform/aws-eks destroy:*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/block-cloud.py\""
+          }
+        ]
+      }
+    ]
+  }
+}

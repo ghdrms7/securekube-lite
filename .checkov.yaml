@@ -1,0 +1,13 @@
+# 예외 목록. 항목마다 모듈 소스를 확인한 사유를 남긴다. (상세: docs/scan-before-after.md)
+skip-check:
+  # 위험 수용: 공식 모듈은 레지스트리 버전을 정확히 고정했다. 커밋 해시 고정까지는 하지 않는다.
+  - CKV_TF_1
+  # 오탐: encryption_config 가 모듈의 dynamic 블록이라 Checkov 가 해석하지 못한다.
+  #       암호화를 끄는 실수는 Trivy AWS-0039 가 잡는다.
+  - CKV_AWS_58
+  # 오탐: 보안 그룹은 launch template 으로 노드에 부착된다. (self-managed 그룹은 생성 안 됨)
+  - CKV2_AWS_5
+  # 오탐: vpc 모듈이 aws_default_security_group 을 ingress/egress 빈 값으로 관리한다.
+  - CKV2_AWS_12
+  # 범위 제외: NetworkPolicy 는 이번 범위의 선택 항목이다. (확장 후보)
+  - CKV2_K8S_6

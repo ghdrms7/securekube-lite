@@ -1,0 +1,11 @@
+# 예외 목록. 경로를 한정해 다른 곳의 같은 문제는 계속 잡히게 한다.
+misconfigurations:
+  - id: AWS-0104
+    paths:
+      - "terraform-aws-modules/eks/aws/.terraform/modules/eks/node_groups.tf"
+    statement: "위험 수용: 노드가 이미지 pull 과 AWS API 호출에 외부 통신이 필요하다. 운영에서는 VPC 엔드포인트·egress 방화벽으로 좁힌다."
+  - id: KSV-0125
+    paths:
+      - "templates/deployment.yaml"
+      - "secure-app/templates/deployment.yaml"
+    statement: "위험 수용: Docker Hub 의 nginx 공식 unprivileged 이미지를 digest 로 고정해 사용한다. 운영에서는 사내 레지스트리를 둔다."

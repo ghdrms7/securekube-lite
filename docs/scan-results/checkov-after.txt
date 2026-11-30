@@ -1,0 +1,39 @@
+terraform scan results:
+
+Passed checks: 305, Failed checks: 8, Skipped checks: 0
+
+Check: CKV_TF_1: "Ensure Terraform module sources use a commit hash"
+	FAILED for resource: vpc
+	File: /main.tf:9-40
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/supply-chain-policies/terraform-policies/ensure-terraform-module-sources-use-git-url-with-commit-hash-revision
+Check: CKV_TF_1: "Ensure Terraform module sources use a commit hash"
+	FAILED for resource: eks
+	File: /main.tf:42-81
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/supply-chain-policies/terraform-policies/ensure-terraform-module-sources-use-git-url-with-commit-hash-revision
+Check: CKV_TF_1: "Ensure Terraform module sources use a commit hash"
+	FAILED for resource: module.eks.kms
+	File: /../../../tmp/mods/github.com/terraform-aws-modules/terraform-aws-eks/25c846a384bc66d16cc801d2f851431deb38de5d/main.tf:399-432
+	Calling File: /main.tf:42-81
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/supply-chain-policies/terraform-policies/ensure-terraform-module-sources-use-git-url-with-commit-hash-revision
+Check: CKV_AWS_58: "Ensure EKS Cluster has Secrets Encryption Enabled"
+	FAILED for resource: module.eks.aws_eks_cluster.this
+	File: /../../../tmp/mods/github.com/terraform-aws-modules/terraform-aws-eks/25c846a384bc66d16cc801d2f851431deb38de5d/main.tf:36-274
+	Calling File: /main.tf:42-81
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-kubernetes-policies/bc-aws-kubernetes-3
+Check: CKV2_AWS_5: "Ensure that Security Groups are attached to another resource"
+	FAILED for resource: module.eks.module.eks_managed_node_group.aws_security_group.this
+	File: /../../../tmp/mods/github.com/terraform-aws-modules/terraform-aws-eks/25c846a384bc66d16cc801d2f851431deb38de5d/modules/eks-managed-node-group/main.tf:794-813
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-networking-policies/ensure-that-security-groups-are-attached-to-ec2-instances-or-elastic-network-interfaces-enis
+Check: CKV2_AWS_5: "Ensure that Security Groups are attached to another resource"
+	FAILED for resource: module.eks.module.self_managed_node_group.aws_security_group.this
+	File: /../../../tmp/mods/github.com/terraform-aws-modules/terraform-aws-eks/25c846a384bc66d16cc801d2f851431deb38de5d/modules/self-managed-node-group/main.tf:1065-1084
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-networking-policies/ensure-that-security-groups-are-attached-to-ec2-instances-or-elastic-network-interfaces-enis
+Check: CKV2_AWS_5: "Ensure that Security Groups are attached to another resource"
+	FAILED for resource: module.eks.aws_security_group.node[0]
+	File: /../../../tmp/mods/github.com/terraform-aws-modules/terraform-aws-eks/25c846a384bc66d16cc801d2f851431deb38de5d/node_groups.tf:179-201
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-networking-policies/ensure-that-security-groups-are-attached-to-ec2-instances-or-elastic-network-interfaces-enis
+Check: CKV2_AWS_12: "Ensure the default security group of every VPC restricts all traffic"
+	FAILED for resource: module.vpc.aws_vpc.this
+	File: /../../../tmp/mods/github.com/terraform-aws-modules/terraform-aws-vpc/de96717ffa9ef9315ea14687055c0d53f85db5c6/main.tf:28-53
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-networking-policies/networking-4
+

@@ -141,14 +141,23 @@ push·PR 마다 [ci.yml](.github/workflows/ci.yml) 이 실행합니다.
 
 ## 스크린샷
 
-`docs/screenshots/` 에 아래 4장을 넣습니다.
+### 1. 노드 Ready
 
-| 파일 | 장면 |
-|---|---|
-| `01-nodes-ready.png` | `kubectl get nodes` Ready |
-| `02-pod-running.png` | `secure-app` 파드 Running |
-| `03-policy-denied.png` | 위반 매니페스트 거부 메시지 |
-| `04-ci-green.png` | Actions 탭 초록색 체크 |
+![kubectl get nodes 결과: control-plane 과 worker 노드가 Ready](docs/screenshots/01-nodes-ready.png)
+
+### 2. 파드 Running, root 가 아닌 사용자
+
+![secure-app 파드가 1/1 Running 이고 컨테이너 사용자는 uid 10101](docs/screenshots/02-pod-running.png)
+
+### 3. 정책 차단
+
+정상 파드는 허용되고, 위반 매니페스트 4개는 각각 다른 정책 메시지로 거부됩니다.
+
+![Kyverno 정책 4개가 READY 이고 위반 매니페스트 4개가 거부된 화면](docs/screenshots/03-policy-denied.png)
+
+### 4. CI 통과
+
+![GitHub Actions 에서 terraform, helm, security-scan 작업이 성공](docs/screenshots/04-ci-green.png)
 
 ## 배운 점
 

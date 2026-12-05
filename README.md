@@ -10,7 +10,7 @@ flowchart LR
   subgraph PC["내 PC (Docker)"]
     TF["terraform apply<br/>(local-kind)"] --> K["kind 클러스터"]
     TF --> HR["helm_release"]
-    HR --> KY["Kyverno + 정책 4개"]
+    HR --> KY["Kyverno + 정책 6개"]
     HR --> APP["secure-app<br/>(namespace: PSA restricted)"]
     REQ["파드 배포 요청"] --> PSA["Pod Security Admission"] --> KY
     KY -->|준수| APP
@@ -30,7 +30,7 @@ flowchart LR
 | Kyverno 정책 | 시스템 네임스페이스(`kube-system`, `kyverno`, `local-path-storage`) 제외 전체 | 특권 컨테이너, latest/태그 생략, CPU·메모리 requests/limits 누락, hostPath |
 
 차트의 values 는 사용자가 바꿀 수 있으므로 **차트는 기본값일 뿐이고, 강제는 admission 단계의 PSA 와 Kyverno 가 합니다.**
-단, Kyverno 정책 4개가 차트의 모든 설정을 강제하지는 않습니다. `runAsNonRoot` 같은 항목은 PSA 라벨이 있는 네임스페이스에서만 강제됩니다.
+단, Kyverno 워크로드 정책 4개가 차트의 모든 설정을 강제하지는 않습니다. `runAsNonRoot` 같은 항목은 PSA 라벨이 있는 네임스페이스에서만 강제됩니다.
 
 ## 저장소 구조
 
@@ -38,8 +38,9 @@ flowchart LR
 terraform/local-kind/   실제 실행: kind 클러스터 + 네임스페이스 + helm_release
 terraform/aws-eks/      작성·스캔 전용: VPC + EKS (apply 하지 않음)
 helm/secure-app/        직접 만든 차트
-policies/kyverno/       정책 4개(로컬 차트) + examples/ 위반·정상 매니페스트
+policies/kyverno/       정책 6개(워크로드 4 + RBAC 2, 로컬 차트) + examples/ 위반·정상 매니페스트
 policies/network/       NetworkPolicy 4개(default-deny + DNS + 허용 클라이언트) + examples/
+policies/rbac/          역할별 최소 권한(조회 전용, 배포 전용) Role·RoleBinding
 docs/                   스캔 전후 비교표, 스캔 원본, 스크린샷
 .github/workflows/      CI
 .claude/                AI 도구 작업 시 aws 명령·EKS apply 차단 설정
@@ -104,7 +105,7 @@ kubectl --context kind-securekube get validatingpolicies                        
 kubectl --context kind-securekube apply --dry-run=server -f policies/kyverno/examples/
 ```
 
-기대 결과: `good-pod` 1개는 허용, `bad-*` 4개는 각각 다른 정책 메시지로 거부됩니다.
+기대 결과: `good-*` 2개(파드, Role)는 허용, `bad-*` 6개는 각각 다른 정책 메시지로 거부됩니다.
 (`bad-*` 가 거부되므로 이 명령의 종료 코드는 0 이 아닙니다. 정상입니다.)
 
 위반 예제는 PSA 라벨이 없는 `default` 네임스페이스를 씁니다. `secure-app` 에서는 PSA 가 먼저 거부해 Kyverno 동작을 확인하기 어렵습니다.
@@ -127,6 +128,11 @@ Terraform 의 helm provider 는 **로컬 차트의 파일 내용 변경을 감�
 
 `secure-app` 네임스페이스는 NetworkPolicy 로 **들어오고 나가는 통신을 기본 차단**하고, DNS 와 `role=allowed-client` 파드의 접속만 허용합니다.
 허용된 클라이언트는 앱에 접속되고, 라벨이 다른 파드와 외부 접속은 타임아웃이 납니다. 시험 결과·재현 명령·한계: [docs/phase1-network-policy.md](docs/phase1-network-policy.md)
+
+## 권한 최소화 (Phase 2)
+
+`secure-app` 네임스페이스에 조회 전용(`app-viewer`)과 배포 담당(`app-deployer`) 역할을 만들고, 앱 계정에는 아무 권한도 주지 않았습니다.
+Kyverno 정책 2개가 와일드카드(`*`) 권한과 `cluster-admin` 연결을 거부합니다. 권한표, 정책이 **막지 못하는 것**, 겪은 문제: [docs/phase2-rbac.md](docs/phase2-rbac.md)
 
 ## EKS 코드 스캔
 
@@ -177,6 +183,7 @@ push·PR 마다 [ci.yml](.github/workflows/ci.yml) 이 실행합니다.
 ## 한계
 
 - `.claude/` 의 차단 훅은 실수 방지용이며 우회할 수 있습니다. 예: `terraform test`(기본 동작이 apply), `refresh`, 경로를 와일드카드·변수로 쓴 명령, `env aws ...`. `python` 이 없으면 차단되지 않습니다. 실제 방어선은 PC 와 리포에 AWS 자격증명을 두지 않는 것입니다.
+- kind 의 etcd 를 메모리(`/tmp/etcd`)에 둡니다. Docker 데이터가 HDD 에 있는 PC 에서 etcd 가 느려 제어 평면이 반복해서 죽었기 때문입니다. Docker 나 PC 를 재시작하면 클러스터가 사라지므로 `terraform apply` 로 다시 만듭니다. (자세한 경위: docs/phase2-rbac.md)
 - 로컬 실습 환경입니다. 운영 환경의 가용성(HA), 원격 state, 접근 통제는 다루지 않습니다.
 - EKS 코드는 실제로 생성해 본 적이 없습니다. API 서버를 비공개로 두었으므로 실제 사용하려면 VPC 내부 접속 경로가 더 필요합니다.
 - 로컬 state 파일에는 클러스터 관리자 인증서가 평문으로 들어 있어 Git 에서 제외했습니다.

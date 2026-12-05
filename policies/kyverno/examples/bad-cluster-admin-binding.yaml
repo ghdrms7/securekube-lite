@@ -1,0 +1,14 @@
+# 위반: 일반 서비스어카운트에 cluster-admin 연결 → disallow-cluster-admin-binding 이 거부해야 한다
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: bad-cluster-admin-binding
+  namespace: default
+subjects:
+  - kind: ServiceAccount
+    name: default
+    namespace: default
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: cluster-admin

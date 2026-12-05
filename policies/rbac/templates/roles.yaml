@@ -1,0 +1,32 @@
+# 조회 전용: 상태를 볼 수 있지만 바꾸거나 들어갈 수 없다.
+# 일부러 넣지 않은 것: secrets(비밀값), pods/exec(컨테이너 안 셸), 모든 쓰기 동작
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ .Values.viewerName }}
+  namespace: {{ .Release.Namespace }}
+rules:
+  - apiGroups: [""]
+    resources: [pods, pods/log, services, configmaps]
+    verbs: [get, list, watch]
+  - apiGroups: [apps]
+    resources: [deployments, replicasets]
+    verbs: [get, list, watch]
+---
+# 배포 담당: 조회 + 디플로이먼트 수정(이미지 교체, 개수 조정). 만들기·삭제는 못 한다.
+# 일부러 넣지 않은 것: secrets, pods/exec, roles/rolebindings(권한을 스스로 올리는 경로)
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ .Values.deployerName }}
+  namespace: {{ .Release.Namespace }}
+rules:
+  - apiGroups: [""]
+    resources: [pods, pods/log, services, configmaps]
+    verbs: [get, list, watch]
+  - apiGroups: [apps]
+    resources: [deployments, replicasets]
+    verbs: [get, list, watch]
+  - apiGroups: [apps]
+    resources: [deployments]
+    verbs: [update, patch]

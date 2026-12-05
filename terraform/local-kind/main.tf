@@ -10,6 +10,18 @@ resource "kind_cluster" "this" {
 
     node {
       role = "control-plane"
+
+      # etcd 데이터를 메모리(tmpfs)인 /tmp 에 둔다. Docker 데이터가 HDD 에 있는 PC 에서는
+      # etcd 의 디스크 동기화가 최대 5초까지 걸려 제어 평면이 반복해서 죽었다.
+      # 대가: Docker 나 PC 를 재시작하면 클러스터 상태가 사라진다. terraform apply 로 다시 만든다.
+      kubeadm_config_patches = [
+        <<-EOT
+        kind: ClusterConfiguration
+        etcd:
+          local:
+            dataDir: /tmp/etcd
+        EOT
+      ]
     }
     node {
       role = "worker" # PC 사양이 부족하면 이 블록을 지워 노드 1개로 줄인다
@@ -96,4 +108,15 @@ resource "helm_release" "network_policies" {
   wait      = true
 
   depends_on = [helm_release.secure_app]
+}
+
+# Phase 2: 역할별 최소 권한(조회 전용, 배포 전용). Kyverno RBAC 정책이 먼저 켜진 뒤에 만든다.
+# 이 Role 들이 정책(와일드카드 금지)을 통과하는지도 함께 확인된다.
+resource "helm_release" "rbac" {
+  name      = "rbac"
+  chart     = "${path.module}/../../policies/rbac"
+  namespace = kubernetes_namespace_v1.app.metadata[0].name
+  wait      = true
+
+  depends_on = [helm_release.policies]
 }

@@ -1,0 +1,4 @@
+# 역할(페르소나) 이름. 로컬에는 사용자 계정이 없어서 ServiceAccount 로 대신하고,
+# kubectl auth can-i --as=system:serviceaccount:<네임스페이스>:<이름> 으로 권한을 확인한다.
+viewerName: app-viewer
+deployerName: app-deployer

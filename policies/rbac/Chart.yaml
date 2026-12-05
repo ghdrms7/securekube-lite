@@ -1,0 +1,5 @@
+apiVersion: v2
+name: rbac
+description: SecureKube Deep Phase 2 - 역할별 최소 권한(조회 전용, 배포 전용) 정의
+type: application
+version: 0.1.0

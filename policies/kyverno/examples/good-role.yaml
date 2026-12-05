@@ -1,0 +1,10 @@
+# 정상: 필요한 항목만 나열한 조회 전용 Role → 허용되어야 한다
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: good-role
+  namespace: default
+rules:
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [get, list, watch]

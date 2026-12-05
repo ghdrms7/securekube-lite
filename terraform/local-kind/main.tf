@@ -86,3 +86,14 @@ resource "helm_release" "secure_app" {
 
   depends_on = [helm_release.policies]
 }
+
+# Phase 1: secure-app 네임스페이스의 통신을 기본 차단하고 DNS 와 허용된 클라이언트만 연다.
+# 앱이 먼저 떠 있어야 "차단 후에도 앱이 정상인지" 확인할 수 있어 앱 뒤에 둔다.
+resource "helm_release" "network_policies" {
+  name      = "network-policies"
+  chart     = "${path.module}/../../policies/network"
+  namespace = kubernetes_namespace_v1.app.metadata[0].name
+  wait      = true
+
+  depends_on = [helm_release.secure_app]
+}

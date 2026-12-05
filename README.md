@@ -39,6 +39,7 @@ terraform/local-kind/   실제 실행: kind 클러스터 + 네임스페이스 + 
 terraform/aws-eks/      작성·스캔 전용: VPC + EKS (apply 하지 않음)
 helm/secure-app/        직접 만든 차트
 policies/kyverno/       정책 4개(로컬 차트) + examples/ 위반·정상 매니페스트
+policies/network/       NetworkPolicy 4개(default-deny + DNS + 허용 클라이언트) + examples/
 docs/                   스캔 전후 비교표, 스캔 원본, 스크린샷
 .github/workflows/      CI
 .claude/                AI 도구 작업 시 aws 명령·EKS apply 차단 설정
@@ -121,6 +122,11 @@ kind 는 클러스터를 만들 때 kubectl 현재 컨텍스트를 바꾸고, �
 ### 차트나 정책을 고친 뒤
 
 Terraform 의 helm provider 는 **로컬 차트의 파일 내용 변경을 감지하지 못했습니다.** `values.yaml` 만 고치면 `No changes` 가 나옵니다. 해당 `Chart.yaml` 의 `version` 을 올린 뒤 apply 하세요.
+
+## 네트워크 격리 (Phase 1)
+
+`secure-app` 네임스페이스는 NetworkPolicy 로 **들어오고 나가는 통신을 기본 차단**하고, DNS 와 `role=allowed-client` 파드의 접속만 허용합니다.
+허용된 클라이언트는 앱에 접속되고, 라벨이 다른 파드와 외부 접속은 타임아웃이 납니다. 시험 결과·재현 명령·한계: [docs/phase1-network-policy.md](docs/phase1-network-policy.md)
 
 ## EKS 코드 스캔
 

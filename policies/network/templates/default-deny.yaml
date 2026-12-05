@@ -1,0 +1,10 @@
+# 이 네임스페이스의 모든 파드: 들어오는 통신(Ingress)과 나가는 통신(Egress)을 기본 차단한다.
+# 아래 allow-* 정책이 허용한 통신만 가능하다. (NetworkPolicy 는 허용 규칙이 합쳐지는 방식)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-all
+  namespace: {{ .Release.Namespace }}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]

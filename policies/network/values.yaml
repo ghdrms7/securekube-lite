@@ -1,0 +1,17 @@
+# 보호 대상 앱의 파드 라벨 (helm/secure-app 의 selectorLabels 와 같아야 한다)
+appSelector:
+  app.kubernetes.io/name: secure-app
+  app.kubernetes.io/instance: secure-app
+
+# 앱에 접속해도 되는 클라이언트 파드의 라벨. 이 라벨이 없는 파드는 앱에 접속할 수 없다
+allowedClientSelector:
+  role: allowed-client
+
+# 앱 컨테이너 포트 (Service 의 80 이 아니라 파드의 실제 포트로 허용한다)
+appPort: 8080
+
+# DNS(CoreDNS) 위치. 이름으로 접속하려면 모든 파드가 DNS 에 질의할 수 있어야 한다
+dns:
+  namespace: kube-system
+  podSelector:
+    k8s-app: kube-dns

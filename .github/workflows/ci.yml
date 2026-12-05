@@ -48,11 +48,12 @@ jobs:
         with:
           version: v4.3.2
       - name: helm lint
-        run: helm lint --strict helm/secure-app policies/kyverno
+        run: helm lint --strict helm/secure-app policies/kyverno policies/network
       - name: helm template
         run: |
           helm template secure-app helm/secure-app -n secure-app > /dev/null
           helm template kyverno-policies policies/kyverno > /dev/null
+          helm template network-policies policies/network -n secure-app > /dev/null
 
   security-scan:
     runs-on: ubuntu-24.04
@@ -87,6 +88,6 @@ jobs:
             --config-file .checkov.yaml -f /rendered/secure-app.yaml --framework kubernetes --compact --quiet
       - name: Trivy
         run: |
-          for target in terraform/aws-eks terraform/local-kind helm/secure-app; do
+          for target in terraform/aws-eks terraform/local-kind helm/secure-app policies/network; do
             trivy config --skip-check-update --exit-code 1 --skip-dirs "**/examples" --ignorefile .trivyignore.yaml "$target"
           done

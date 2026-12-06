@@ -1,0 +1,28 @@
+# 서명되지 않은 이미지를 쓰는 파드 (거부되어야 한다). IMAGE_PLACEHOLDER 는 `publish-image.sh unsigned` 가 출력한 값 또는 Docker Hub 이미지로 바꾼다.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: unsigned-pod
+  namespace: signed-apps
+spec:
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 10101
+    runAsGroup: 10101
+    seccompProfile: { type: RuntimeDefault }
+  containers:
+    - name: web
+      image: IMAGE_PLACEHOLDER
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities: { drop: ["ALL"] }
+      resources:
+        requests: { cpu: 20m, memory: 32Mi }
+        limits: { cpu: 100m, memory: 64Mi }
+      volumeMounts:
+        - { name: tmp, mountPath: /tmp }
+  volumes:
+    - name: tmp
+      emptyDir: { sizeLimit: 16Mi }

@@ -21,3 +21,9 @@ variable "kyverno_chart_version" {
   type        = string
   default     = "3.10.0"
 }
+
+variable "registry_image" {
+  description = "로컬 레지스트리 이미지. 태그와 digest 를 함께 고정 (registry 3.1.2)"
+  type        = string
+  default     = "registry:3.1.2@sha256:82f6ff4a7f982960c8aa51617fea3aabc485df6e55cce80d22deb1de36f1bc3c"
+}

@@ -10,7 +10,7 @@ flowchart LR
   subgraph PC["내 PC (Docker)"]
     TF["terraform apply<br/>(local-kind)"] --> K["kind 클러스터"]
     TF --> HR["helm_release"]
-    HR --> KY["Kyverno + 정책 6개"]
+    HR --> KY["Kyverno + 정책 7개"]
     HR --> APP["secure-app<br/>(namespace: PSA restricted)"]
     REQ["파드 배포 요청"] --> PSA["Pod Security Admission"] --> KY
     KY -->|준수| APP
@@ -38,9 +38,10 @@ flowchart LR
 terraform/local-kind/   실제 실행: kind 클러스터 + 네임스페이스 + helm_release
 terraform/aws-eks/      작성·스캔 전용: VPC + EKS (apply 하지 않음)
 helm/secure-app/        직접 만든 차트
-policies/kyverno/       정책 6개(워크로드 4 + RBAC 2, 로컬 차트) + examples/ 위반·정상 매니페스트
+policies/kyverno/       정책 7개(워크로드 4 + RBAC 2 + 이미지 서명 1, 로컬 차트) + examples/ 위반·정상 매니페스트
 policies/network/       NetworkPolicy 4개(default-deny + DNS + 허용 클라이언트) + examples/
 policies/rbac/          역할별 최소 권한(조회 전용, 배포 전용) Role·RoleBinding
+supply-chain/           이미지 패치 빌드·스캔·SBOM·서명 스크립트, Dockerfile, 서명 검증 예제
 docs/                   스캔 전후 비교표, 스캔 원본, 스크린샷
 .github/workflows/      CI
 .claude/                AI 도구 작업 시 aws 명령·EKS apply 차단 설정
@@ -133,6 +134,12 @@ Terraform 의 helm provider 는 **로컬 차트의 파일 내용 변경을 감�
 
 `secure-app` 네임스페이스에 조회 전용(`app-viewer`)과 배포 담당(`app-deployer`) 역할을 만들고, 앱 계정에는 아무 권한도 주지 않았습니다.
 Kyverno 정책 2개가 와일드카드(`*`) 권한과 `cluster-admin` 연결을 거부합니다. 권한표, 정책이 **막지 못하는 것**, 겪은 문제: [docs/phase2-rbac.md](docs/phase2-rbac.md)
+
+## 이미지 공급망 (Phase 3)
+
+공식 nginx 이미지에서 HIGH/CRITICAL 취약점 27건(전부 수정 버전 있음)이 나와, 베이스를 고정한 채 OS 패키지만 패치해 빌드하고 **0건**으로 만든 뒤 cosign 으로 서명했습니다.
+Kyverno 이미지 검증 정책이 `signed-apps` 네임스페이스에서 **서명된 이미지만** 허용합니다. 서명이 없거나 다른 키로 서명된 이미지는 거부됩니다.
+시험 결과, 설계 결정, **한계**(실제 앱 이미지는 아직 공식 이미지): [docs/phase3-supply-chain.md](docs/phase3-supply-chain.md)
 
 ## EKS 코드 스캔
 

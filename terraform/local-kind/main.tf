@@ -1,3 +1,8 @@
+locals {
+  # 노드 컨테이너에 마운트할 containerd 레지스트리 설정 폴더 (절대 경로여야 한다)
+  containerd_certs_dir = abspath("${path.module}/containerd-certs.d")
+}
+
 # R-01: kind 클러스터(control-plane 1 + worker 1) 생성
 resource "kind_cluster" "this" {
   name           = var.cluster_name
@@ -7,6 +12,14 @@ resource "kind_cluster" "this" {
   kind_config {
     kind        = "Cluster"
     api_version = "kind.x-k8s.io/v1alpha4"
+
+    # Phase 3: containerd 가 /etc/containerd/certs.d 의 레지스트리별 설정(hosts.toml)을 읽게 한다.
+    containerd_config_patches = [
+      <<-EOT
+      [plugins."io.containerd.grpc.v1.cri".registry]
+        config_path = "/etc/containerd/certs.d"
+      EOT
+    ]
 
     node {
       role = "control-plane"
@@ -22,9 +35,21 @@ resource "kind_cluster" "this" {
             dataDir: /tmp/etcd
         EOT
       ]
+
+      extra_mounts {
+        host_path      = local.containerd_certs_dir
+        container_path = "/etc/containerd/certs.d"
+        read_only      = true
+      }
     }
     node {
       role = "worker" # PC 사양이 부족하면 이 블록을 지워 노드 1개로 줄인다
+
+      extra_mounts {
+        host_path      = local.containerd_certs_dir
+        container_path = "/etc/containerd/certs.d"
+        read_only      = true
+      }
     }
   }
 }
@@ -119,4 +144,48 @@ resource "helm_release" "rbac" {
   wait      = true
 
   depends_on = [helm_release.policies]
+}
+
+# Phase 3: 로컬 이미지 레지스트리. kind 가 만드는 Docker 네트워크("kind")에 붙여서
+# 노드(containerd)와 파드(Kyverno 포함)가 registry.kind.local 이름으로 접속한다.
+# 호스트(내 PC)에서는 127.0.0.1:5001 로 접속해 이미지를 올리고 서명한다.
+provider "docker" {}
+
+resource "docker_image" "registry" {
+  name         = var.registry_image
+  keep_locally = true
+}
+
+resource "docker_container" "registry" {
+  name     = "kind-registry"
+  image    = docker_image.registry.image_id
+  restart  = "no"
+  must_run = true
+  env      = ["REGISTRY_HTTP_ADDR=0.0.0.0:80"] # 이름에 포트를 쓰지 않으려고 80 으로 연다
+
+  ports {
+    internal = 80
+    external = 5001
+    ip       = "127.0.0.1" # 내 PC 에서만 접속 가능 (외부 노출 안 함)
+  }
+
+  networks_advanced {
+    name    = "kind"
+    aliases = ["registry.kind.local"]
+  }
+
+  # "kind" 네트워크는 클러스터를 만들 때 생긴다
+  depends_on = [kind_cluster.this]
+}
+
+# Phase 3: 서명된 이미지만 허용하는 네임스페이스. 라벨이 있는 네임스페이스에만 검증 정책이 적용된다.
+resource "kubernetes_namespace_v1" "signed" {
+  metadata {
+    name = "signed-apps"
+    labels = {
+      "pod-security.kubernetes.io/enforce"         = "restricted"
+      "pod-security.kubernetes.io/enforce-version" = "v1.35"
+      "securekube.io/require-signed-images"        = "true"
+    }
+  }
 }

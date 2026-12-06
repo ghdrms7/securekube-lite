@@ -1,0 +1,6 @@
+# containerd 가 registry.kind.local 에서 이미지를 받을 때 쓰는 설정 (HTTP, 로컬 실습용)
+# 노드 컨테이너의 /etc/containerd/certs.d 로 마운트된다. (main.tf 의 extra_mounts)
+server = "http://registry.kind.local"
+
+[host."http://registry.kind.local"]
+  capabilities = ["pull", "resolve"]

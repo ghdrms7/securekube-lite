@@ -1,0 +1,37 @@
+# 서명된 이미지만 허용한다. "securekube.io/require-signed-images=true" 라벨이 붙은 네임스페이스에만 적용한다.
+# 신뢰 기준은 values.yaml 의 cosign 공개키다. 이 키의 개인키로 서명한 이미지(다이제스트 기준)만 통과한다.
+apiVersion: policies.kyverno.io/v1
+kind: ImageValidatingPolicy
+metadata:
+  name: require-signed-images
+spec:
+  validationActions: [Deny]
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        securekube.io/require-signed-images: "true"
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  # 모든 이미지를 검사 대상으로 한다. (일치하지 않는 이미지는 검사를 건너뛰므로 와일드카드로 연다)
+  matchImageReferences:
+    - glob: "*"
+  # 로컬 실습 레지스트리가 HTTP 이므로 허용한다. 운영에서는 TLS 레지스트리를 쓴다.
+  credentials:
+    allowInsecureRegistry: true
+  attestors:
+    - name: localkey
+      cosign:
+        # 로컬 실습이라 서명을 공개 투명성 로그(Rekor)에 올리지 않았다. 그래서 로그 검증을 끈다.
+        # 대가: 서명이 "언제, 누가" 만들었는지를 제3자가 확인할 근거가 없다. 운영에서는 로그를 쓴다.
+        ctlog:
+          insecureIgnoreTlog: true
+        key:
+          data: |
+            {{- .Values.cosignPublicKey | nindent 12 }}
+  validations:
+    - expression: >-
+        images.containers.map(image, verifyImageSignatures(image, [attestors.localkey])).all(e, e > 0)
+      message: "서명되지 않았거나 신뢰하지 않는 키로 서명된 이미지입니다. 승인된 레지스트리에서 서명된 이미지를 사용하세요."

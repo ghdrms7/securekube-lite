@@ -1,0 +1,7 @@
+# 이미지 서명 검증에 쓰는 cosign **공개키**. (개인키는 리포에 두지 않는다)
+# 키를 바꾸면 이 값을 바꾸고 Chart.yaml 의 version 을 올려야 Terraform 이 변경을 감지한다.
+cosignPublicKey: |
+  -----BEGIN PUBLIC KEY-----
+  MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAELoVEKPD5VdZxr/FzwCh389murBSG
+  fTRnYo2NGvMNtfNc4TFDR5kkq1xlDFQ3KXCFgfkF9SDFXpnshzPuEM2I0Q==
+  -----END PUBLIC KEY-----

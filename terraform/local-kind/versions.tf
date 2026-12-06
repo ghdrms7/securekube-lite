@@ -15,6 +15,10 @@ terraform {
       source  = "hashicorp/kubernetes"
       version = "3.6.0"
     }
+    docker = {
+      source  = "kreuzwerker/docker"
+      version = "4.6.0"
+    }
   }
 
   # backend 를 지정하지 않으면 state 는 이 폴더의 로컬 파일이 된다.

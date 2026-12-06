@@ -89,6 +89,6 @@ jobs:
             --config-file .checkov.yaml -f /rendered/secure-app.yaml --framework kubernetes --compact --quiet
       - name: Trivy
         run: |
-          for target in terraform/aws-eks terraform/local-kind helm/secure-app policies/network policies/rbac; do
+          for target in terraform/aws-eks terraform/local-kind helm/secure-app policies/network policies/rbac supply-chain; do
             trivy config --skip-check-update --exit-code 1 --skip-dirs "**/examples" --ignorefile .trivyignore.yaml "$target"
           done

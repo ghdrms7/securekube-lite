@@ -14,3 +14,7 @@ misconfigurations:
       - "templates/roles.yaml"
       - "rbac/templates/roles.yaml"
     statement: "위험 수용: app-deployer 는 배포 담당이라 deployments 수정이 목적이다. 이미지를 바꿔 워크로드를 실행할 수 있으므로, 실행 가능한 파드는 PSA restricted 와 Kyverno 정책이 입구에서 제한한다. 생성·삭제·secrets·exec 는 주지 않았다."
+  - id: DS-0026
+    paths:
+      - "Dockerfile"
+    statement: "오탐에 가까움: 이 이미지는 쿠버네티스에서만 실행하고, 상태 확인은 Docker HEALTHCHECK 가 아니라 차트의 readiness/liveness probe 가 한다. Docker 단독 실행용이면 추가한다."

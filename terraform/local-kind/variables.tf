@@ -27,3 +27,9 @@ variable "registry_image" {
   type        = string
   default     = "registry:3.1.2@sha256:82f6ff4a7f982960c8aa51617fea3aabc485df6e55cce80d22deb1de36f1bc3c"
 }
+
+variable "falco_chart_version" {
+  description = "Falco Helm 차트 버전 (고정)"
+  type        = string
+  default     = "9.2.2"
+}

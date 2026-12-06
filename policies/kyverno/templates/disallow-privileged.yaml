@@ -8,10 +8,10 @@ spec:
   matchConstraints:
     namespaceSelector:
       matchExpressions:
-        # 클러스터 시스템 구성요소는 제외
+        # 클러스터 시스템 구성요소와 런타임 탐지 에이전트(falco)는 제외
         - key: kubernetes.io/metadata.name
           operator: NotIn
-          values: [kube-system, kyverno, local-path-storage]
+          values: [kube-system, kyverno, local-path-storage, falco]
     resourceRules:
       - apiGroups: [""]
         apiVersions: [v1]

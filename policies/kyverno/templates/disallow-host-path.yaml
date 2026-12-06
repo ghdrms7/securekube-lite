@@ -10,7 +10,7 @@ spec:
       matchExpressions:
         - key: kubernetes.io/metadata.name
           operator: NotIn
-          values: [kube-system, kyverno, local-path-storage]
+          values: [kube-system, kyverno, local-path-storage, falco]
     resourceRules:
       - apiGroups: [""]
         apiVersions: [v1]

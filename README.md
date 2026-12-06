@@ -141,6 +141,12 @@ Kyverno 정책 2개가 와일드카드(`*`) 권한과 `cluster-admin` 연결을 
 Kyverno 이미지 검증 정책이 `signed-apps` 네임스페이스에서 **서명된 이미지만** 허용합니다. 서명이 없거나 다른 키로 서명된 이미지는 거부됩니다.
 시험 결과, 설계 결정, **한계**(실제 앱 이미지는 아직 공식 이미지): [docs/phase3-supply-chain.md](docs/phase3-supply-chain.md)
 
+## 런타임 탐지 (Phase 4)
+
+Falco(modern eBPF)를 Terraform 으로 설치했습니다. Windows 의 Docker(WSL2) 커널에서 VM 없이 동작함을 확인했습니다.
+시험 파드에서 셸 실행과 민감 파일 읽기는 **탐지**(사용자 규칙 1개 추가), 읽기 전용 파일시스템 쓰기는 **커널이 차단**했습니다.
+Falco 가 우리 Kyverno 정책(특권·hostPath)에 거부된 일, 노드가 같은 커널을 공유해 경고가 중복되는 한계, 공격↔방어 매핑표: [docs/phase4-runtime-detection.md](docs/phase4-runtime-detection.md)
+
 ## EKS 코드 스캔
 
 `init`, `validate`, 정적 분석만 합니다. AWS 자격증명이 필요 없습니다.

@@ -2,4 +2,4 @@ apiVersion: v2
 name: kyverno-policies
 description: SecureKube 배포 차단 정책 7개 (워크로드 4 + RBAC 2 + 이미지 서명 1)
 type: application
-version: 0.4.1
+version: 0.4.2

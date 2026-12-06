@@ -189,3 +189,43 @@ resource "kubernetes_namespace_v1" "signed" {
     }
   }
 }
+
+# Phase 4: 런타임 탐지. Falco 는 노드 커널의 시스템 호출을 eBPF 로 관찰해 이상 행동을 로그로 남긴다.
+# 커널을 보려면 특권 권한과 호스트 경로가 필요해서 falco 네임스페이스만 Kyverno 의
+# 특권·hostPath 정책에서 제외했다. (다른 네임스페이스에는 그대로 적용)
+resource "helm_release" "falco" {
+  name             = "falco"
+  repository       = "https://falcosecurity.github.io/charts"
+  chart            = "falco"
+  version          = var.falco_chart_version
+  namespace        = "falco"
+  create_namespace = true
+  wait             = true
+  timeout          = 600
+
+  values = [yamlencode({
+    driver     = { kind = "modern_ebpf" } # 커널 모듈 빌드 없이 동작하는 드라이버
+    tty        = true
+    falcoctl   = { artifact = { install = { enabled = false }, follow = { enabled = false } } } # 규칙은 이미지에 포함된 것 사용(인터넷 내려받기 안 함)
+    collectors = { kubernetes = { enabled = false } }
+    # 사용자 규칙: 기본 규칙은 TTY 가 있는 셸만 잡아서, `kubectl exec ... -- sh -c` 같은 비대화형 실행은 놓친다.
+    customRules = {
+      "securekube-rules.yaml" = <<-EOT
+        - rule: Shell Spawned in Container (SecureKube)
+          desc: 컨테이너 안에서 셸이 실행됨. 운영 컨테이너에서는 보통 필요 없는 행동이다.
+          condition: spawned_process and container and proc.name in (shell_binaries)
+          output: >-
+            컨테이너 안에서 셸 실행 (user=%user.name cmd=%proc.cmdline parent=%proc.pname
+            container=%container.name image=%container.image.repository:%container.image.tag)
+          priority: WARNING
+          tags: [container, shell, securekube]
+      EOT
+    }
+    resources = {
+      requests = { cpu = "100m", memory = "256Mi" }
+      limits   = { cpu = "500m", memory = "512Mi" }
+    }
+  })]
+
+  depends_on = [helm_release.policies]
+}

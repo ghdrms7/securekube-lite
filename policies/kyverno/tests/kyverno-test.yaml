@@ -1,0 +1,30 @@
+# 클러스터 없이 정책을 시험한다. examples/ 의 매니페스트가 기대한 대로 통과·거부되는지 확인.
+# (require-signed-images 는 레지스트리·서명이 필요해서 클러스터 시험으로 확인한다: docs/phase3-supply-chain.md)
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: securekube-policies
+userinfo: user-info.yaml
+policies:
+  - rendered-policies.yaml
+resources:
+  - ../examples/good-pod.yaml
+  - ../examples/good-role.yaml
+  - ../examples/bad-privileged.yaml
+  - ../examples/bad-latest-tag.yaml
+  - ../examples/bad-no-resources.yaml
+  - ../examples/bad-hostpath.yaml
+  - ../examples/bad-wildcard-role.yaml
+  - ../examples/bad-cluster-admin-binding.yaml
+results:
+  - {policy: disallow-privileged-containers, isValidatingPolicy: true, resources: [good-pod], kind: Pod, result: pass}
+  - {policy: disallow-privileged-containers, isValidatingPolicy: true, resources: [bad-privileged], kind: Pod, result: fail}
+  - {policy: disallow-latest-tag, isValidatingPolicy: true, resources: [good-pod], kind: Pod, result: pass}
+  - {policy: disallow-latest-tag, isValidatingPolicy: true, resources: [bad-latest-tag], kind: Pod, result: fail}
+  - {policy: require-resource-limits, isValidatingPolicy: true, resources: [good-pod], kind: Pod, result: pass}
+  - {policy: require-resource-limits, isValidatingPolicy: true, resources: [bad-no-resources], kind: Pod, result: fail}
+  - {policy: disallow-host-path, isValidatingPolicy: true, resources: [good-pod], kind: Pod, result: pass}
+  - {policy: disallow-host-path, isValidatingPolicy: true, resources: [bad-hostpath], kind: Pod, result: fail}
+  - {policy: disallow-wildcard-rbac, isValidatingPolicy: true, resources: [good-role], kind: Role, result: pass}
+  - {policy: disallow-wildcard-rbac, isValidatingPolicy: true, resources: [bad-wildcard-role], kind: Role, result: fail}
+  - {policy: disallow-cluster-admin-binding, isValidatingPolicy: true, resources: [bad-cluster-admin-binding], kind: RoleBinding, result: fail}

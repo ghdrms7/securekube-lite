@@ -55,6 +55,8 @@ jobs:
           helm template kyverno-policies policies/kyverno > /dev/null
           helm template network-policies policies/network -n secure-app > /dev/null
           helm template rbac policies/rbac -n secure-app > /dev/null
+      - name: Kyverno 정책 시험 (클러스터 없이)
+        run: policies/kyverno/tests/run.sh
 
   security-scan:
     runs-on: ubuntu-24.04

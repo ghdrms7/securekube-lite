@@ -1,0 +1,8 @@
+# 요청한 주체를 흉내 낸다. 관리자(system: 으로 시작하지 않는 사용자)가 요청한 경우.
+apiVersion: cli.kyverno.io/v1alpha1
+kind: UserInfo
+metadata:
+  name: user-info
+userInfo:
+  username: kubernetes-admin
+  groups: ["kubeadm:cluster-admins"]

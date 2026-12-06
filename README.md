@@ -147,6 +147,11 @@ Falco(modern eBPF)를 Terraform 으로 설치했습니다. Windows 의 Docker(WS
 시험 파드에서 셸 실행과 민감 파일 읽기는 **탐지**(사용자 규칙 1개 추가), 읽기 전용 파일시스템 쓰기는 **커널이 차단**했습니다.
 Falco 가 우리 Kyverno 정책(특권·hostPath)에 거부된 일, 노드가 같은 커널을 공유해 경고가 중복되는 한계, 공격↔방어 매핑표: [docs/phase4-runtime-detection.md](docs/phase4-runtime-detection.md)
 
+## 데이터 보호와 품질 (Phase 5)
+
+etcd 에 저장되는 Secret 을 aescbc 로 암호화하고, etcd 를 직접 읽어 **평문 → 암호문**으로 바뀌는 것을 확인했습니다. 키가 같은 PC 에 있는 한계는 문서에 적었습니다.
+Kyverno CLI 로 정책 11건을 **클러스터 없이** 시험하는 단계를 CI 에 추가했습니다. 결정 기록과 위협 모델: [docs/phase5-data-protection.md](docs/phase5-data-protection.md), [docs/adr.md](docs/adr.md), [docs/threat-model.md](docs/threat-model.md)
+
 ## EKS 코드 스캔
 
 `init`, `validate`, 정적 분석만 합니다. AWS 자격증명이 필요 없습니다.
@@ -162,7 +167,7 @@ Falco 가 우리 Kyverno 정책(특권·hostPath)에 거부된 일, 노드가 �
 
 push·PR 마다 [ci.yml](.github/workflows/ci.yml) 이 실행합니다.
 `terraform fmt` · `validate` · `tflint` · `helm lint` · `helm template` · Checkov(Terraform, 렌더링한 매니페스트) · Trivy.
-권한은 `contents: read` 만 주고, 액션은 커밋 SHA 로 고정했습니다. 클러스터를 띄우는 테스트와 정책 차단 시험은 CI 에 없고 로컬에서 확인합니다.
+권한은 `contents: read` 만 주고, 액션은 커밋 SHA 로 고정했습니다. Kyverno CLI 정책 시험(클러스터 없이)은 CI 에서 하고, 클러스터가 필요한 통신 차단·서명 검증·Falco 시험은 로컬에서 확인합니다.
 
 ## 스크린샷
 

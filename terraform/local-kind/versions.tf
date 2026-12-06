@@ -15,6 +15,14 @@ terraform {
       source  = "hashicorp/kubernetes"
       version = "3.6.0"
     }
+    random = {
+      source  = "hashicorp/random"
+      version = "3.9.1"
+    }
+    local = {
+      source  = "hashicorp/local"
+      version = "2.9.1"
+    }
     docker = {
       source  = "kreuzwerker/docker"
       version = "4.6.0"

@@ -1,3 +1,26 @@
+# Phase 5: etcd 에 저장되는 Secret 을 AES-CBC 로 암호화한다. 키는 Terraform 이 만들어
+# 리포 밖이 아닌 이 폴더의 .encryption/ (git 제외)에 설정 파일로 쓰고, 컨트롤 플레인 노드에 마운트한다.
+# 한계: 키가 같은 PC 의 파일과 Terraform state 에 평문으로 있다. 운영에서는 KMS 를 쓴다.
+resource "random_bytes" "etcd_encryption_key" {
+  length = 32
+}
+
+resource "local_sensitive_file" "encryption_config" {
+  filename = "${path.module}/.encryption/encryption-config.yaml"
+  content  = <<-EOT
+    apiVersion: apiserver.config.k8s.io/v1
+    kind: EncryptionConfiguration
+    resources:
+      - resources: ["secrets"]
+        providers:
+          - aescbc:
+              keys:
+                - name: key1
+                  secret: ${random_bytes.etcd_encryption_key.base64}
+          - identity: {}
+  EOT
+}
+
 locals {
   # 노드 컨테이너에 마운트할 containerd 레지스트리 설정 폴더 (절대 경로여야 한다)
   containerd_certs_dir = abspath("${path.module}/containerd-certs.d")
@@ -8,6 +31,8 @@ resource "kind_cluster" "this" {
   name           = var.cluster_name
   node_image     = var.node_image
   wait_for_ready = true
+
+  depends_on = [local_sensitive_file.encryption_config]
 
   kind_config {
     kind        = "Cluster"
@@ -34,11 +59,31 @@ resource "kind_cluster" "this" {
           local:
             dataDir: /tmp/etcd
         EOT
+        ,
+        # Phase 5: API 서버가 Secret 을 etcd 에 쓸 때 암호화하도록 설정 파일을 읽게 한다.
+        <<-EOT
+        kind: ClusterConfiguration
+        apiServer:
+          extraArgs:
+            encryption-provider-config: /etc/kubernetes/encryption/encryption-config.yaml
+          extraVolumes:
+            - name: encryption-config
+              hostPath: /etc/kubernetes/encryption
+              mountPath: /etc/kubernetes/encryption
+              readOnly: true
+              pathType: DirectoryOrCreate
+        EOT
       ]
 
       extra_mounts {
         host_path      = local.containerd_certs_dir
         container_path = "/etc/containerd/certs.d"
+        read_only      = true
+      }
+
+      extra_mounts {
+        host_path      = abspath("${path.module}/.encryption")
+        container_path = "/etc/kubernetes/encryption"
         read_only      = true
       }
     }

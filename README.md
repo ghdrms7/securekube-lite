@@ -196,6 +196,11 @@ push·PR 마다 [ci.yml](.github/workflows/ci.yml) 이 실행합니다.
 - Kyverno 1.20 에서 `ClusterPolicy` 는 deprecated 라서 CEL 기반 `ValidatingPolicy` 로 작성했다.
 - latest 금지 정책은 `:latest` 문자열만 보면 부족하다. 태그 생략, 포트가 있는 레지스트리 주소, `latest@digest` 도 따져야 한다.
 - CRD 를 쓰는 리소스는 클러스터가 없으면 `kubernetes_manifest` 로 plan 할 수 없다. 정책을 로컬 차트로 묶어 `helm_release` 로 설치했다.
+- 정책 예외를 리소스 "이름"으로 정하면 요청자가 이름만 바꿔 우회한다. 요청한 주체로 판단해야 한다.
+- 예방(입구 통제)과 탐지(Falco)는 다르다. 탐지는 막지 못하고, 보안 에이전트 자체가 가장 강한 권한을 가진다.
+- 읽기 전용 파일시스템과 비root 는 공격 행동을 실패시키는 가장 값싼 방어였다.
+- Secret 은 base64 일 뿐이다. etcd 를 직접 읽어 평문을 확인하고 암호화를 켜서 비교했다.
+- 시험하지 않은 정책은 믿을 수 없다. 위반이 통과하도록 기대값을 바꿔 시험이 실패하는지까지 확인했다.
 - 스캐너 하나만 믿으면 안 된다. 이 코드에서 Checkov 는 Secrets 암호화 꺼짐을 놓치고, Flow Logs 가 없는데 통과시켰다.
 
 ## 한계
@@ -206,4 +211,4 @@ push·PR 마다 [ci.yml](.github/workflows/ci.yml) 이 실행합니다.
 - EKS 코드는 실제로 생성해 본 적이 없습니다. API 서버를 비공개로 두었으므로 실제 사용하려면 VPC 내부 접속 경로가 더 필요합니다.
 - 로컬 state 파일에는 클러스터 관리자 인증서가 평문으로 들어 있어 Git 에서 제외했습니다.
 - Kyverno 는 admission controller 1개만 실행합니다. 기존 리소스를 점검하는 보고서 기능은 껐습니다.
-- 확장 후보: NetworkPolicy, 환경별 values, helm-unittest, Argo CD.
+- 확장 후보: 실제 앱 이미지를 서명 이미지로 전환(부트스트랩 해결), KMS 연동, Falco 알림(Falcosidekick), K8s 감사 로그, kube-bench, 환경별 values, Argo CD.

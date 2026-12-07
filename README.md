@@ -206,7 +206,7 @@ push·PR 마다 [ci.yml](.github/workflows/ci.yml) 이 실행합니다.
 ## 한계
 
 - `.claude/` 의 차단 훅은 실수 방지용이며 우회할 수 있습니다. 예: `terraform test`(기본 동작이 apply), `refresh`, 경로를 와일드카드·변수로 쓴 명령, `env aws ...`. `python` 이 없으면 차단되지 않습니다. 실제 방어선은 PC 와 리포에 AWS 자격증명을 두지 않는 것입니다.
-- kind 의 etcd 를 메모리(`/tmp/etcd`)에 둡니다. Docker 데이터가 HDD 에 있는 PC 에서 etcd 가 느려 제어 평면이 반복해서 죽었기 때문입니다. Docker 나 PC 를 재시작하면 클러스터가 사라지므로 `terraform apply` 로 다시 만듭니다. (자세한 경위: docs/phase2-rbac.md)
+- etcd 는 기본적으로 노드 디스크에 둡니다(재시작 후에도 클러스터 유지). Docker 데이터가 HDD 에 있는 PC 에서는 etcd 가 느려 제어 평면이 반복해서 죽었으므로, 그런 환경에서는 `terraform apply -var etcd_in_memory=true` 로 메모리(`/tmp/etcd`)에 둘 수 있습니다. 이 경우 Docker 나 PC 를 재시작하면 클러스터가 사라집니다. (경위: docs/adr.md ADR-4, docs/phase2-rbac.md)
 - 로컬 실습 환경입니다. 운영 환경의 가용성(HA), 원격 state, 접근 통제는 다루지 않습니다.
 - EKS 코드는 실제로 생성해 본 적이 없습니다. API 서버를 비공개로 두었으므로 실제 사용하려면 VPC 내부 접속 경로가 더 필요합니다.
 - 로컬 state 파일에는 클러스터 관리자 인증서가 평문으로 들어 있어 Git 에서 제외했습니다.

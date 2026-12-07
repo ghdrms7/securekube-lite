@@ -33,3 +33,9 @@ variable "falco_chart_version" {
   type        = string
   default     = "9.2.2"
 }
+
+variable "etcd_in_memory" {
+  description = "false(기본) 면 kind 기본값(디스크)이라 Docker/PC 재시작 후에도 클러스터가 유지된다. true 면 etcd 를 메모리(tmpfs)에 둔다(Docker 데이터가 HDD 인 PC 용, 재시작 시 클러스터 소멸)"
+  type        = bool
+  default     = false
+}

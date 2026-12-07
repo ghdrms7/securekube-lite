@@ -86,6 +86,7 @@ kubectl --context kind-securekube apply --dry-run=server -f policies/kyverno/exa
    Docker 데이터가 HDD 에 있는 PC 에서 etcd 로그에 `slow fdatasync` 가 최대 5.4초로 찍혔고(정상은 수 ms), API 서버가 500 을 내며 scheduler, controller-manager, Kyverno 가 계속 재시작했다. CPU·메모리는 여유가 있었다.
    조치: etcd 데이터 경로를 메모리(tmpfs) `/tmp/etcd` 로 옮기는 kubeadm 패치를 Terraform 에 넣고 클러스터를 다시 만들었다. 이후 모든 파드가 재시작 0회, 지연 경고 0건이었다.
    대가: Docker 나 PC 를 재시작하면 클러스터 상태가 사라진다. `terraform apply` 로 다시 만든다. 실습용 선택이며 운영에서는 하지 않는다.
+   **후속(2026-12-07):** Docker 디스크 이미지를 SSD 로 옮긴 뒤에는 etcd 를 디스크에 두어도 지연 경고가 없어 메모리 설정을 기본값에서 뺐다(변수 `etcd_in_memory`, 기본 `false`). 경위는 `docs/adr.md` ADR-4.
 2. **Kyverno 가 죽으면 관련 요청이 전부 실패한다.** 웹훅의 `failurePolicy` 가 `Fail` 이고 컨트롤러가 1개라서, Kyverno 가 응답하지 못하는 동안 정책 대상 리소스(파드, RBAC) 생성이 `failed calling webhook` 으로 거부됐다. 안전한 방향(fail-closed)이지만 가용성은 낮다.
 3. **실패한 Helm 릴리스가 남아 같은 이름으로 재설치가 막혔다** (`cannot re-use a name that is still in use`). `helm uninstall` 로 실패 릴리스만 지우고 다시 적용했다.
 4. **API 가 불안정하면 `terraform destroy` 가 상태를 읽다가 실패한다.** 클러스터 안 리소스는 클러스터와 함께 사라지므로 `terraform state rm` 으로 상태에서만 제거한 뒤 클러스터를 삭제했다.

@@ -90,7 +90,7 @@ Git Bash + Windows 의 cosign.exe, docker.exe, trivy.exe 는 `/f/...` 형식 경
 - `docker push` 가 멀티 플랫폼 이미지 중 현재 플랫폼 하나만 올려 다이제스트가 원본과 달라졌다. (원본 `b5047b9…` → `c3bcf3d…`) 서명은 올라간 이미지의 다이제스트에 한 것이다.
 - Kyverno 는 admission 시점에 서명을 확인한다. **이미 실행 중인 파드는 다시 검사하지 않는다.** 레지스트리에 접속하지 못하면 검증이 실패해 파드 생성이 거부된다. (fail-closed)
 - CI 는 정적 검사까지만 한다. 이미지 스캔은 취약점 DB 가 매일 바뀌어 CI 가 불안정해질 수 있어 넣지 않았고, 서명 검증과 클러스터 시험은 로컬에서 확인한다.
-- 이 PC 에서 Docker 데이터가 HDD 에 있어 etcd 를 메모리에 두었으므로(Phase 2 문서), Docker 를 재시작하면 클러스터가 반쪽 상태가 되고 레지스트리 컨테이너도 중지된다. 클러스터를 `terraform apply -replace=kind_cluster.this` 로 교체하고 `publish-image.sh` 를 다시 실행한다.
+- (시험 당시) Docker 데이터가 HDD 라 etcd 를 메모리에 두어, Docker 를 재시작하면 클러스터가 반쪽 상태가 되고 레지스트리도 중지됐다. 지금은 etcd 가 디스크이고 레지스트리에 `restart=unless-stopped` 를 걸어 재시작 후에도 올라온다. 단 레지스트리 컨테이너를 다시 만들었다면 `publish-image.sh` 를 다시 실행한다.
 
 ## 7. 겪은 문제
 

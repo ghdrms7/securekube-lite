@@ -19,11 +19,13 @@
 - 결정: `request.userInfo.username` 이 `system:` 으로 시작할 때만 예외.
 - 결과: 요청자가 정할 수 없는 값을 기준으로 삼는다. 관리자 인증서 소지자는 여전히 정책 자체를 수정할 수 있다(한계).
 
-## ADR-4. etcd 를 메모리(tmpfs)에 둔다
+## ADR-4. etcd 위치: 처음엔 메모리(tmpfs), Docker 데이터를 SSD 로 옮긴 뒤 디스크로 환원
 - 상황: Docker 데이터가 HDD 인 PC 에서 etcd fdatasync 가 최대 5.4초, 제어 평면이 반복 종료.
-- 결정: etcd 데이터 경로를 `/tmp/etcd`(메모리)로.
-- 대안: SSD 로 Docker 데이터 이전, 노드 수 축소.
-- 결과: Docker 재시작 시 클러스터 상태가 사라진다. `terraform apply -replace=kind_cluster.this` 로 복구. 실습 전용 선택.
+- 1차 결정: etcd 데이터 경로를 `/tmp/etcd`(메모리)로. 대가는 Docker/PC 재시작 때마다 클러스터가 사라져 `terraform apply` 를 다시 하는 것.
+- 2차 결정(2026-12-07): Docker Desktop 의 디스크 이미지 위치(`CustomWslDistroDir`)를 HDD(F:)에서 SSD(D:)로 옮기고, 변수 `etcd_in_memory` 기본값을 `false` 로 환원.
+- 확인: 새 클러스터에서 `slow fdatasync` 0건(HDD 때 최대 5.4초), 파드 재시작 0회. Docker Desktop 을 재시작해도 노드 Ready, 시험용 Secret 유지.
+- 주의: 느렸던 원인은 프로젝트 폴더가 아니라 **Docker 가상 디스크의 위치**였다. 프로젝트만 SSD 로 옮겨서는 해결되지 않는다.
+- 대안: 노드 수 축소(효과 없음), `etcd_in_memory=true` 로 되돌리기(HDD 환경).
 
 ## ADR-5. NetworkPolicy 는 kindnet 그대로 사용
 - 상황: CNI 교체(Calico/Cilium) 전에 kindnet 이 정책을 강제하는지 시험.

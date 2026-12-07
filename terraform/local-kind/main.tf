@@ -49,19 +49,22 @@ resource "kind_cluster" "this" {
     node {
       role = "control-plane"
 
-      # etcd 데이터를 메모리(tmpfs)인 /tmp 에 둔다. Docker 데이터가 HDD 에 있는 PC 에서는
-      # etcd 의 디스크 동기화가 최대 5초까지 걸려 제어 평면이 반복해서 죽었다.
-      # 대가: Docker 나 PC 를 재시작하면 클러스터 상태가 사라진다. terraform apply 로 다시 만든다.
-      kubeadm_config_patches = [
-        <<-EOT
-        kind: ClusterConfiguration
-        etcd:
-          local:
-            dataDir: /tmp/etcd
-        EOT
-        ,
-        # Phase 5: API 서버가 Secret 을 etcd 에 쓸 때 암호화하도록 설정 파일을 읽게 한다.
-        <<-EOT
+      # etcd 데이터 위치는 var.etcd_in_memory 로 고른다.
+      #  - true : 메모리(tmpfs) /tmp/etcd. Docker 데이터가 HDD 인 PC 에서 etcd 디스크 동기화가
+      #           최대 5초까지 걸려 제어 평면이 반복해서 죽었기 때문. 대가: Docker/PC 재시작 시 클러스터가 사라진다.
+      #  - false: kind 기본값(노드 컨테이너 디스크, /var/lib/etcd). 재시작해도 클러스터가 남는다.
+      kubeadm_config_patches = concat(
+        var.etcd_in_memory ? [
+          <<-EOT
+          kind: ClusterConfiguration
+          etcd:
+            local:
+              dataDir: /tmp/etcd
+          EOT
+        ] : [],
+        [
+          # Phase 5: API 서버가 Secret 을 etcd 에 쓸 때 암호화하도록 설정 파일을 읽게 한다.
+          <<-EOT
         kind: ClusterConfiguration
         apiServer:
           extraArgs:
@@ -73,7 +76,8 @@ resource "kind_cluster" "this" {
               readOnly: true
               pathType: DirectoryOrCreate
         EOT
-      ]
+        ]
+      )
 
       extra_mounts {
         host_path      = local.containerd_certs_dir
@@ -202,9 +206,10 @@ resource "docker_image" "registry" {
 }
 
 resource "docker_container" "registry" {
-  name     = "kind-registry"
-  image    = docker_image.registry.image_id
-  restart  = "no"
+  name  = "kind-registry"
+  image = docker_image.registry.image_id
+  # Docker/PC 를 재시작해도 레지스트리가 같이 올라오게 한다. (etcd 를 디스크에 두면 클러스터는 살아남기 때문)
+  restart  = "unless-stopped"
   must_run = true
   env      = ["REGISTRY_HTTP_ADDR=0.0.0.0:80"] # 이름에 포트를 쓰지 않으려고 80 으로 연다
 

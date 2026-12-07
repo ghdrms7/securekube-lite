@@ -1,7 +1,32 @@
-# SecureKube Lite
+# SecureKube (Lite → Deep)
 
-Terraform 으로 로컬 Kubernetes(kind) 클러스터를 만들고, Helm 으로 **보안 기본값이 들어간 앱**과 **배포 차단 정책(Kyverno)** 을 설치하는 개인 실습 프로젝트입니다.
-AWS EKS 코드는 **작성하고 정적 분석만** 했습니다. 클라우드 리소스는 만들지 않아 비용이 0원입니다.
+Terraform 으로 로컬 Kubernetes(kind) 클러스터를 만들고, **예방 → 피해 축소 → 탐지** 방어 계층을 코드로 쌓은 뒤 각 계층을 공격 시도로 시험한 개인 실습 프로젝트입니다.
+`terraform apply` 한 번으로 클러스터, 로컬 레지스트리, Kyverno 정책, Falco, 앱, etcd Secret 암호화까지 올라옵니다.
+
+> **운영 경험이 아니라 로컬 실습입니다.** 클라우드 리소스는 만들지 않았고(비용 0원, AWS 자격증명 미사용), AWS EKS 코드는 작성하고 정적 분석만 했습니다.
+> 코드는 AI 코딩 도구(Claude Code)로 작성했고, 시험 명령은 직접 실행해 결과를 확인했습니다. 시험하지 못한 것과 한계는 각 문서와 아래 "한계"에 적었습니다.
+
+## 한눈에 보기
+
+| 계층 | 구현 | 시험으로 확인한 것 | 문서 |
+|---|---|---|---|
+| 입구 통제 | Pod Security Admission `restricted` + Kyverno 정책 7개 | 위반 매니페스트가 정책별 메시지로 거부됨 | 아래 "정책 차단 확인" |
+| 통신 | NetworkPolicy default-deny + 허용 규칙 | 허용 라벨은 접속, 그 외와 외부 접속은 타임아웃 | [phase1](docs/phase1-network-policy.md) |
+| 권한 | 조회/배포 역할 분리, 와일드카드·cluster-admin 거부 정책 | `kubectl auth can-i` 권한표, 위반 RBAC 거부 | [phase2](docs/phase2-rbac.md) |
+| 공급망 | 패치 빌드, Trivy 스캔, SBOM, cosign 서명, 서명 검증 정책 | HIGH/CRITICAL 27건 → 0건, 서명 없는 이미지 거부 | [phase3](docs/phase3-supply-chain.md) |
+| 런타임 탐지 | Falco(eBPF) + 사용자 규칙 | 셸 실행·민감 파일 읽기 탐지, 읽기 전용 FS 쓰기는 커널이 차단 | [phase4](docs/phase4-runtime-detection.md) |
+| 데이터 보호 | etcd Secret 암호화(aescbc) | etcd 를 직접 읽어 평문 → 암호문 확인 | [phase5](docs/phase5-data-protection.md) |
+| 자동화 | GitHub Actions: 정적 분석 + Kyverno CLI 정책 시험 11건 | 클러스터 없이 통과·거부 검증 | 아래 "CI" |
+
+설계 결정 10건: [docs/adr.md](docs/adr.md) · 위협 모델: [docs/threat-model.md](docs/threat-model.md) · 공격↔방어 매핑표: [phase4 문서 4장](docs/phase4-runtime-detection.md)
+
+## 문제를 풀며 배운 것 (사례)
+
+- **정책 예외 우회:** 예외를 "Role 이름이 `system:` 으로 시작"으로 만들었더니 `system:evil` 이름으로 우회됐다. 요청한 주체(`request.userInfo`)로 판단하도록 고쳤다.
+- **etcd 지연:** Docker 데이터가 HDD 에 있을 때 `fdatasync` 가 최대 5.4초 걸려 제어 평면이 반복해서 죽었다. 원인은 프로젝트 폴더가 아니라 **Docker 가상 디스크의 위치**였고, SSD 로 옮기자 지연 경고 0건, 재시작 후에도 클러스터가 유지됐다. ([ADR-4](docs/adr.md))
+- **보안 에이전트가 내 정책에 거부됨:** Falco 가 특권·hostPath 정책에 걸렸다. 예외를 해당 네임스페이스 1개로 제한하고 위험을 기록했다.
+- **Helm provider 의 변경 감지:** 로컬 차트의 파일 내용은 감지하지 못하고 `version` 문자열만 본다. 되돌릴 때도 버전을 바꿔야 한다.
+- **정적 분석 사각지대:** Checkov 가 놓친 항목(Secrets 암호화 꺼짐, Flow Logs)을 Trivy 로 교차 확인했다.
 
 ## 구성
 
@@ -59,6 +84,8 @@ docs/                   스캔 전후 비교표, 스캔 원본, 스크린샷
 | 모듈: vpc / eks | 6.9.0 / 21.30.2 |
 | tflint / Trivy / Checkov | 0.66.0 / 0.76.2 / 3.4.11 |
 | kubectl | 1.36.1 |
+| Falco 차트 / 로컬 레지스트리 / cosign | 9.2.2 / registry 3.1.2 / v3.1.6 |
+| Kyverno CLI(CI 정책 시험) | v1.20.0 (다이제스트 고정) |
 
 ## 실행 방법
 
